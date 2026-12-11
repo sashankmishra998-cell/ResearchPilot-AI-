@@ -66,27 +66,26 @@ st.set_page_config(page_title="ResearchPilot AI", page_icon="📑", layout="wide
 st.title("📑 ResearchPilot AI")
 st.caption("Upload multiple research PDFs to synthesize findings, spot contradictions, map methodologies, and verify page-level evidence.")
 
-with st.sidebar:
-    st.header("1. Configuration")
-    api_key = os.getenv("GEMINI_API_KEY", "")
-    user_key = st.text_input("Gemini API Key", value=api_key, type="password", help="Loaded from .env automatically if present.")
+# Load API key silently from .env (or Streamlit Cloud Secrets when deployed)
+api_key = os.getenv("GEMINI_API_KEY") or st.secrets.get("GEMINI_API_KEY", None)
 
-    st.header("2. Upload Papers")
+with st.sidebar:
+    st.header("Upload Papers")
     uploaded_files = st.file_uploader(
         "Select PDF research papers",
         type=["pdf"],
         accept_multiple_files=True,
     )
 
-if not user_key:
-    st.warning("Enter your Gemini API key in the sidebar (or add `GEMINI_API_KEY` to your `.env` file) to begin.")
+if not api_key:
+    st.error("Server API key is missing. Add GEMINI_API_KEY to your local .env file.")
     st.stop()
 
 if not uploaded_files:
     st.info("Upload two or more PDF research papers in the left sidebar to start analyzing.")
     st.stop()
 
-client = genai.Client(api_key=user_key)
+client = genai.Client(api_key=api_key)
 
 # Cache parsed PDF text in session_state so re-runs don't re-parse files
 file_signature = tuple((f.name, f.size) for f in uploaded_files)
